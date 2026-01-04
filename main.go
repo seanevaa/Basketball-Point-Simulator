@@ -35,9 +35,23 @@ type SimInteraction struct {
 	Result     string
 }
 
+type SimEndings struct {
+	Points_Average          float64
+	Points_Scored           int
+	Twopointers             int
+	Twopointers_Attempted   int
+	Threepointers           int
+	Threepointers_Attempted int
+	TS                      float64
+	Rebounds                int
+	Rebounds_Attempted      int
+	Turnovers               int
+	Blocked_Shots           int
+}
+
 func main() {
 	var possession_results []SimPossession
-	var sim_counter = 1
+	var sim_counter = 0
 
 	inputted_team := take_input()
 	fmt.Printf("Inputted Team Stats: %+v\n", inputted_team)
@@ -61,7 +75,8 @@ func main() {
 	}
 
 	average_points := float64(total_points) / float64(total_possessions)
-	fmt.Printf("After %d simulations, the average points per possession is %.2f\n", total_possessions, average_points)
+
+	fmt.Printf("\n\nAfter %d simulations, the average points per possession is %.2f\n", total_possessions, average_points)
 
 }
 
@@ -121,7 +136,7 @@ func simulate_turnover(percentage float64) SimInteraction {
 
 func simulate_blocked(percentage float64) SimInteraction {
 	if !chance(percentage) {
-		return SimInteraction{0, false, "No Blocked Shot"}
+		return SimInteraction{0, true, "No Blocked Shot"}
 	}
 	if chance(recovery_rate) {
 		return SimInteraction{0, false, "Blocked Shot Recovered"}
