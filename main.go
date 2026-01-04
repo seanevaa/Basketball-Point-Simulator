@@ -70,7 +70,7 @@ func main() {
 
 		sim_counter += 1
 	}
-	var stats = SimStats{}
+	var stats = SimStats{} 
 
 	for _, result := range all_possessions {
 		stats.Points_Scored += result.Points_Scored
@@ -175,9 +175,9 @@ func simulate_turnover(percentage float64) SimInteraction {
 	}
 
 	if chance(recovery_rate) {
-		return SimInteraction{0, false, "Turnover Recovered"}
+		return SimInteraction{0, true, "Turnover Recovered"}
 	} else {
-		return SimInteraction{0, true, "Turnover"}
+		return SimInteraction{0, false, "Turnover"}
 	}
 }
 
@@ -186,9 +186,9 @@ func simulate_blocked(percentage float64) SimInteraction {
 		return SimInteraction{0, true, "No Blocked Shot"}
 	}
 	if chance(recovery_rate) {
-		return SimInteraction{0, false, "Blocked Shot Recovered"}
+		return SimInteraction{0, true, "Blocked Shot Recovered"}
 	}
-	return SimInteraction{0, true, "Blocked Shot"}
+	return SimInteraction{0, false, "Blocked Shot"}
 }
 
 func simulate_rebound(percentage float64) SimInteraction {
@@ -251,7 +251,8 @@ func take_input() TeamStats {
 	var twopoint_rate, threepoint_rate, twopointer_percentage, threepointer_percentage, rebound_percentage, stolen_percentage, blocked_percentage float64
 
 	fmt.Println("Steal and block recovery rates are currently set to " + fmt.Sprint(recovery_rate*100) + "%")
-	fmt.Println("Enter stats in order:")
+	fmt.Println("In addition, steals are taken into consideration before blocked shots")
+	fmt.Println("\n Enter stats in order:")
 	fmt.Print("Two-pointer rate: ")
 	fmt.Scan(&twopoint_rate)
 	fmt.Print("Three-pointer rate: ")
@@ -262,7 +263,7 @@ func take_input() TeamStats {
 	fmt.Scan(&threepointer_percentage)
 	fmt.Print("Rebound percentage: ")
 	fmt.Scan(&rebound_percentage)
-	fmt.Print("Stolen percentage: ")
+	fmt.Print("Turnover percentage: ")
 	fmt.Scan(&stolen_percentage)
 	fmt.Print("Blocked percentage: ")
 	fmt.Scan(&blocked_percentage)
