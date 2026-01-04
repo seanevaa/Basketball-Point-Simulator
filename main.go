@@ -1,6 +1,18 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"math/rand"
+)
+
+const num_simulations = 10000
+const recovery_rate = 0.25
+
+var point_results = map[string]int{
+	"Missed Shot":  0,
+	"Twopointer":   2,
+	"Threepointer": 3,
+}
 
 type TeamStats struct {
 	Twopointer_Rate         float64
@@ -8,14 +20,137 @@ type TeamStats struct {
 	Twopointer_Percentage   float64
 	Threepointer_Percentage float64
 	Rebound_Percentage      float64
-	Steal_Percentage        float64
-	Block_Percentage        float64
+	Stolen_Percentage       float64
+	Blocked_Percentage      float64
+}
+
+type SimPossession struct {
+	Points_Scored int
+	End_Result    string
+}
+
+type SimInteraction struct {
+	Points     int
+	Possession bool
+	Result     string
 }
 
 func main() {
+	var possession_results []SimPossession
+	var sim_counter = 1
+
 	inputted_team := take_input()
 	fmt.Printf("Inputted Team Stats: %+v\n", inputted_team)
 
+	for sim_counter < num_simulations {
+		sim_result := simulate_possession(inputted_team)
+		possession_results = append(possession_results, sim_result)
+
+		sim_text := fmt.Sprintf("Simulation %d: Scored %d points due to (%s) \n", sim_counter, sim_result.Points_Scored, sim_result.End_Result)
+		fmt.Print(sim_text)
+
+		sim_counter += 1
+	}
+
+	var total_points int
+	var total_possessions int
+
+	for _, result := range possession_results {
+		total_points += result.Points_Scored
+		total_possessions += 1
+	}
+
+	average_points := float64(total_points) / float64(total_possessions)
+	fmt.Printf("After %d simulations, the average points per possession is %.2f\n", total_possessions, average_points)
+
+}
+
+func simulate_possession(team TeamStats) SimPossession {
+	var current_interaction = SimInteraction{
+		Points:     0,
+		Possession: true,
+		Result:     "Start possession",
+	}
+
+	for current_interaction.Possession == true {
+		// Turnover / Block ordering
+		current_interaction = simulate_turnover(team.Stolen_Percentage)
+		if current_interaction.Possession == false {
+			break
+		}
+
+		current_interaction = simulate_blocked(team.Blocked_Percentage)
+		if current_interaction.Possession == false {
+			break
+		}
+
+		// Shot selection
+		if chance(team.Twopointer_Rate) {
+			current_interaction = simulate_twopointer(team.Twopointer_Percentage)
+		} else {
+			current_interaction = simulate_threepointer(team.Threepointer_Percentage)
+		}
+		if current_interaction.Possession == false {
+			break
+		}
+
+		// Rebound
+		current_interaction = simulate_rebound(team.Rebound_Percentage)
+
+		// Essentially, if any of these return that possession is false, the loop will end (hopefully, probably)
+	}
+
+	var sim_result = SimPossession{
+		Points_Scored: current_interaction.Points,
+		End_Result:    current_interaction.Result,
+	}
+	return sim_result
+}
+
+func simulate_turnover(percentage float64) SimInteraction {
+	if !chance(percentage) {
+		return SimInteraction{0, true, "No Turnover"}
+	}
+
+	if chance(recovery_rate) {
+		return SimInteraction{0, false, "Turnover Recovered"}
+	} else {
+		return SimInteraction{0, true, "Turnover"}
+	}
+}
+
+func simulate_blocked(percentage float64) SimInteraction {
+	if !chance(percentage) {
+		return SimInteraction{0, false, "No Blocked Shot"}
+	}
+	if chance(recovery_rate) {
+		return SimInteraction{0, false, "Blocked Shot Recovered"}
+	}
+	return SimInteraction{0, true, "Blocked Shot"}
+}
+
+func simulate_rebound(percentage float64) SimInteraction {
+	if chance(percentage) {
+		return SimInteraction{0, true, "Offensive Rebound"}
+	} else {
+		return SimInteraction{0, false, "Defensive Rebound"}
+	}
+}
+
+func simulate_twopointer(percentage float64) SimInteraction {
+	if chance(percentage) {
+		return SimInteraction{point_results["Twopointer"], false, "Twopointer Made"}
+	} else {
+		return SimInteraction{point_results["Missed Shot"], true, "Twopointer Missed"}
+	}
+}
+
+func simulate_threepointer(percentage float64) SimInteraction {
+	if chance(percentage) {
+		return SimInteraction{point_results["Threepointer"], false, "Threepointer Made"}
+	} else {
+		return SimInteraction{point_results["Missed Shot"], true, "Threepointer Missed"}
+	}
 }
 
 func create_team(
@@ -24,22 +159,34 @@ func create_team(
 	twopointer_percentage,
 	threepointer_percentage,
 	rebound_percentage,
-	steal_percentage,
-	block_percentage float64,
+	stolen_percentage,
+	blocked_percentage float64,
 ) TeamStats {
+	if twopoint_rate+threepoint_rate != 100.0 {
+		panic("Error: Shot rates must add up to 100%")
+	}
+
+	if twopointer_percentage < 0.0 || twopointer_percentage > 100.0 ||
+		threepointer_percentage < 0.0 || threepointer_percentage > 100.0 ||
+		rebound_percentage < 0.0 || rebound_percentage > 100.0 ||
+		stolen_percentage < 0.0 || stolen_percentage > 100.0 ||
+		blocked_percentage < 0.0 || blocked_percentage > 100.0 {
+		panic("Error: Percentages must be between 0% and 100%")
+	}
+
 	return TeamStats{
 		Twopointer_Rate:         twopoint_rate,
 		Threepointer_Rate:       threepoint_rate,
 		Twopointer_Percentage:   twopointer_percentage,
 		Threepointer_Percentage: threepointer_percentage,
 		Rebound_Percentage:      rebound_percentage,
-		Steal_Percentage:        steal_percentage,
-		Block_Percentage:        block_percentage,
+		Stolen_Percentage:       stolen_percentage,
+		Blocked_Percentage:      blocked_percentage,
 	}
 }
 
 func take_input() TeamStats {
-	var twopoint_rate, threepoint_rate, twopointer_percentage, threepointer_percentage, rebound_percentage, steal_percentage, block_percentage float64
+	var twopoint_rate, threepoint_rate, twopointer_percentage, threepointer_percentage, rebound_percentage, stolen_percentage, blocked_percentage float64
 
 	fmt.Println("Enter stats in order:")
 	fmt.Print("Two-pointer rate: ")
@@ -52,10 +199,10 @@ func take_input() TeamStats {
 	fmt.Scan(&threepointer_percentage)
 	fmt.Print("Rebound percentage: ")
 	fmt.Scan(&rebound_percentage)
-	fmt.Print("Steal percentage: ")
-	fmt.Scan(&steal_percentage)
-	fmt.Print("Block percentage: ")
-	fmt.Scan(&block_percentage)
+	fmt.Print("Stolen percentage: ")
+	fmt.Scan(&stolen_percentage)
+	fmt.Print("Blocked percentage: ")
+	fmt.Scan(&blocked_percentage)
 
 	return create_team(
 		twopoint_rate,
@@ -63,7 +210,11 @@ func take_input() TeamStats {
 		twopointer_percentage,
 		threepointer_percentage,
 		rebound_percentage,
-		steal_percentage,
-		block_percentage,
+		stolen_percentage,
+		blocked_percentage,
 	)
+}
+
+func chance(percent float64) bool {
+	return rand.Float64() < percent/100.0
 }
