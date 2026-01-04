@@ -28,7 +28,7 @@ type TeamStats struct {
 type SimPossession struct {
 	Points_Scored int
 	End_Result    string
-	Interactions []string
+	Interactions  []string
 }
 
 type SimInteraction struct {
@@ -39,7 +39,7 @@ type SimInteraction struct {
 
 type SimStats struct {
 	Total_Possessions       int
-	Points_Scored          int
+	Points_Scored           int
 	Points_Average          float64
 	Twopointers             int
 	Twopointers_Attempted   int
@@ -70,7 +70,7 @@ func main() {
 
 		sim_counter += 1
 	}
-	var stats = SimStats{} 
+	var stats = SimStats{}
 
 	for _, result := range all_possessions {
 		stats.Points_Scored += result.Points_Scored
@@ -78,36 +78,36 @@ func main() {
 
 		for _, interaction := range result.Interactions {
 			switch interaction {
-				case "Twopointer Made":
-					stats.Twopointers++
-					stats.Twopointers_Attempted++
+			case "Twopointer Made":
+				stats.Twopointers++
+				stats.Twopointers_Attempted++
 
-				case "Twopointer Missed":
-					stats.Twopointers_Attempted++
+			case "Twopointer Missed":
+				stats.Twopointers_Attempted++
 
-				case "Threepointer Made":
-					stats.Threepointers++
-					stats.Threepointers_Attempted++
+			case "Threepointer Made":
+				stats.Threepointers++
+				stats.Threepointers_Attempted++
 
-				case "Threepointer Missed":
-					stats.Threepointers_Attempted++
+			case "Threepointer Missed":
+				stats.Threepointers_Attempted++
 
-				case "Offensive Rebound":
-					stats.Rebounds++
-					stats.Rebounds_Attempted++
+			case "Offensive Rebound":
+				stats.Rebounds++
+				stats.Rebounds_Attempted++
 
-				case "Defensive Rebound":
-					stats.Rebounds_Attempted++
+			case "Defensive Rebound":
+				stats.Rebounds_Attempted++
 
-				case "Turnover":
-					stats.Turnovers++
+			case "Turnover":
+				stats.Turnovers++
 
-				case "Blocked Shot":
-					stats.Blocked_Shots++
-				}
+			case "Blocked Shot":
+				stats.Blocked_Shots++
 			}
+		}
 	}
-	stats.Points_Average = float64(stats.Points_Scored) / float64(stats.Total_Possessions) 
+	stats.Points_Average = float64(stats.Points_Scored) / float64(stats.Total_Possessions)
 
 	fmt.Printf("\n\nAfter %d simulations: \n", stats.Total_Possessions)
 	fmt.Printf("Points Per Possession: %.2f \n", stats.Points_Average)
@@ -250,7 +250,7 @@ func create_team(
 func take_input() TeamStats {
 	var twopoint_rate, threepoint_rate, twopointer_percentage, threepointer_percentage, rebound_percentage, stolen_percentage, blocked_percentage float64
 
-	fmt.Println("Steal and block recovery rates are currently set to " + fmt.Sprint(recovery_rate*100) + "%")
+	fmt.Println("\nSteal and block recovery rates are currently set to " + fmt.Sprint(recovery_rate*100) + "%")
 	fmt.Println("In addition, steals are taken into consideration before blocked shots")
 	fmt.Println("\n Enter stats in order:")
 	fmt.Print("Two-pointer rate: ")
