@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-const num_simulations = 1000000
+const num_simulations = 100000
 const recovery_rate = 0.25
 
 var point_results = map[string]int{
