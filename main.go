@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-const num_simulations = 10000
+const num_simulations = 1000000
 const recovery_rate = 0.25
 
 var point_results = map[string]int{
@@ -263,7 +263,7 @@ func take_input() TeamStats {
 	fmt.Scan(&threepointer_percentage)
 	fmt.Print("Rebound percentage: ")
 	fmt.Scan(&rebound_percentage)
-	fmt.Print("Turnover percentage: ")
+	fmt.Print("Stolen percentage: ")
 	fmt.Scan(&stolen_percentage)
 	fmt.Print("Blocked percentage: ")
 	fmt.Scan(&blocked_percentage)
