@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"math/rand"
+	"time"
 )
 
 const num_simulations = 10000
@@ -27,6 +28,7 @@ type TeamStats struct {
 type SimPossession struct {
 	Points_Scored int
 	End_Result    string
+	Interactions []string
 }
 
 type SimInteraction struct {
@@ -35,9 +37,10 @@ type SimInteraction struct {
 	Result     string
 }
 
-type SimEndings struct {
+type SimStats struct {
+	Total_Possessions       int
+	Points_Scored          int
 	Points_Average          float64
-	Points_Scored           int
 	Twopointers             int
 	Twopointers_Attempted   int
 	Threepointers           int
@@ -50,7 +53,9 @@ type SimEndings struct {
 }
 
 func main() {
-	var possession_results []SimPossession
+	rand.Seed(time.Now().UnixNano())
+
+	var all_possessions []SimPossession
 	var sim_counter = 0
 
 	inputted_team := take_input()
@@ -58,25 +63,59 @@ func main() {
 
 	for sim_counter < num_simulations {
 		sim_result := simulate_possession(inputted_team)
-		possession_results = append(possession_results, sim_result)
+		all_possessions = append(all_possessions, sim_result)
 
 		sim_text := fmt.Sprintf("Simulation %d: Scored %d points due to (%s) \n", sim_counter, sim_result.Points_Scored, sim_result.End_Result)
 		fmt.Print(sim_text)
 
 		sim_counter += 1
 	}
+	var stats = SimStats{}
 
-	var total_points int
-	var total_possessions int
+	for _, result := range all_possessions {
+		stats.Points_Scored += result.Points_Scored
+		stats.Total_Possessions += 1
 
-	for _, result := range possession_results {
-		total_points += result.Points_Scored
-		total_possessions += 1
+		for _, interaction := range result.Interactions {
+			switch interaction {
+				case "Twopointer Made":
+					stats.Twopointers++
+					stats.Twopointers_Attempted++
+
+				case "Twopointer Missed":
+					stats.Twopointers_Attempted++
+
+				case "Threepointer Made":
+					stats.Threepointers++
+					stats.Threepointers_Attempted++
+
+				case "Threepointer Missed":
+					stats.Threepointers_Attempted++
+
+				case "Offensive Rebound":
+					stats.Rebounds++
+					stats.Rebounds_Attempted++
+
+				case "Defensive Rebound":
+					stats.Rebounds_Attempted++
+
+				case "Turnover":
+					stats.Turnovers++
+
+				case "Blocked Shot":
+					stats.Blocked_Shots++
+				}
+			}
 	}
+	stats.Points_Average = float64(stats.Points_Scored) / float64(stats.Total_Possessions) 
 
-	average_points := float64(total_points) / float64(total_possessions)
-
-	fmt.Printf("\n\nAfter %d simulations, the average points per possession is %.2f\n", total_possessions, average_points)
+	fmt.Printf("\n\nAfter %d simulations: \n", stats.Total_Possessions)
+	fmt.Printf("Points Per Possession: %.2f \n", stats.Points_Average)
+	fmt.Printf("2P FG: %d / %d (%.2f) \n", stats.Twopointers, stats.Twopointers_Attempted, float64(stats.Twopointers)/float64(stats.Twopointers_Attempted)*100.0)
+	fmt.Printf("3P FG: %d / %d (%.2f)\n", stats.Threepointers, stats.Threepointers_Attempted, float64(stats.Threepointers)/float64(stats.Threepointers_Attempted)*100.0)
+	fmt.Printf("Rebounds: %d / %d (%.2f)\n", stats.Rebounds, stats.Rebounds_Attempted, float64(stats.Rebounds)/float64(stats.Rebounds_Attempted)*100.0)
+	fmt.Printf("Turnovers: %d / %d (%.2f)\n", stats.Turnovers, stats.Total_Possessions, float64(stats.Turnovers)/float64(stats.Total_Possessions)*100.0)
+	fmt.Printf("Blocked Shots: %d / %d (%.2f)\n", stats.Blocked_Shots, stats.Total_Possessions, float64(stats.Blocked_Shots)/float64(stats.Total_Possessions)*100.0)
 
 }
 
@@ -87,23 +126,29 @@ func simulate_possession(team TeamStats) SimPossession {
 		Result:     "Start possession",
 	}
 
+	var all_interactions []string
+
 	for current_interaction.Possession == true {
 		// Turnover / Block ordering
 		current_interaction = simulate_turnover(team.Stolen_Percentage)
 		if current_interaction.Possession == false {
+			all_interactions = append(all_interactions, current_interaction.Result)
 			break
 		}
 
 		current_interaction = simulate_blocked(team.Blocked_Percentage)
 		if current_interaction.Possession == false {
+			all_interactions = append(all_interactions, current_interaction.Result)
 			break
 		}
 
 		// Shot selection
 		if chance(team.Twopointer_Rate) {
 			current_interaction = simulate_twopointer(team.Twopointer_Percentage)
+			all_interactions = append(all_interactions, current_interaction.Result)
 		} else {
 			current_interaction = simulate_threepointer(team.Threepointer_Percentage)
+			all_interactions = append(all_interactions, current_interaction.Result)
 		}
 		if current_interaction.Possession == false {
 			break
@@ -111,6 +156,7 @@ func simulate_possession(team TeamStats) SimPossession {
 
 		// Rebound
 		current_interaction = simulate_rebound(team.Rebound_Percentage)
+		all_interactions = append(all_interactions, current_interaction.Result)
 
 		// Essentially, if any of these return that possession is false, the loop will end (hopefully, probably)
 	}
@@ -118,6 +164,7 @@ func simulate_possession(team TeamStats) SimPossession {
 	var sim_result = SimPossession{
 		Points_Scored: current_interaction.Points,
 		End_Result:    current_interaction.Result,
+		Interactions:  all_interactions,
 	}
 	return sim_result
 }
@@ -203,6 +250,7 @@ func create_team(
 func take_input() TeamStats {
 	var twopoint_rate, threepoint_rate, twopointer_percentage, threepointer_percentage, rebound_percentage, stolen_percentage, blocked_percentage float64
 
+	fmt.Println("Steal and block recovery rates are currently set to " + fmt.Sprint(recovery_rate*100) + "%")
 	fmt.Println("Enter stats in order:")
 	fmt.Print("Two-pointer rate: ")
 	fmt.Scan(&twopoint_rate)
