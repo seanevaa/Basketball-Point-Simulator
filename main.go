@@ -117,6 +117,7 @@ func main() {
 	fmt.Printf("Turnovers: %d / %d (%.2f)\n", stats.Turnovers, stats.Total_Possessions, float64(stats.Turnovers)/float64(stats.Total_Possessions)*100.0)
 	fmt.Printf("Blocked Shots: %d / %d (%.2f)\n", stats.Blocked_Shots, stats.Total_Possessions, float64(stats.Blocked_Shots)/float64(stats.Total_Possessions)*100.0)
 
+	select {}
 }
 
 func simulate_possession(team TeamStats) SimPossession {
