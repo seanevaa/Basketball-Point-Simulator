@@ -3,6 +3,8 @@ package main
 import (
 	"fmt"
 	"math/rand"
+	"os"
+	"os/signal"
 	"time"
 )
 
@@ -117,7 +119,9 @@ func main() {
 	fmt.Printf("Turnovers: %d / %d (%.2f)\n", stats.Turnovers, stats.Total_Possessions, float64(stats.Turnovers)/float64(stats.Total_Possessions)*100.0)
 	fmt.Printf("Blocked Shots: %d / %d (%.2f)\n", stats.Blocked_Shots, stats.Total_Possessions, float64(stats.Blocked_Shots)/float64(stats.Total_Possessions)*100.0)
 
-	select {}
+	sig := make(chan os.Signal, 1)
+	signal.Notify(sig, os.Interrupt) // listen for Ctrl+C
+	<-sig                            // wait here until user interrupts
 }
 
 func simulate_possession(team TeamStats) SimPossession {
