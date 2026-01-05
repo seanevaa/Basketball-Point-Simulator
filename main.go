@@ -8,6 +8,8 @@ import (
 	"time"
 )
 
+// This is my first Go project, so it might be horrendous
+
 const num_simulations = 100000
 const recovery_rate = 0.25
 
